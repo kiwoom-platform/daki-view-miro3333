@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Daki</title>
+<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#33334a;background:#f6f6fa}p{margin:0;padding:24px;text-align:center;max-width:22em}</style>
+</head>
+<body>
+<p id="m">화면을 불러오는 중이에요</p>
+<script>
+(async function(){
+  var m=document.getElementById('m'),say=function(t){m.textContent=t};
+  var h=location.hash.slice(1).split('.');
+  if(h.length!==2||!/^[a-z0-9]{6,12}-[a-f0-9]{6}$/.test(h[0])){say('주소가 올바르지 않아요. 받은 링크를 끝까지 복사했는지 확인해 주세요.');return}
+  var b64=function(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})};
+  var buf=null,urls=["https://raw.githubusercontent.com/kiwoom-platform/daki-view-miro3333/main/"+'s/'+h[0]+'.bin','s/'+h[0]+'.bin'];
+  for(var i=0;i<urls.length&&!buf;i++){try{var r=await fetch(urls[i],{cache:'no-store'});if(r.ok)buf=new Uint8Array(await r.arrayBuffer())}catch(e){}}
+  if(!buf){say('공유가 취소됐거나 없는 화면이에요.');return}
+  try{
+    var k=await crypto.subtle.importKey('raw',b64(h[1]),'AES-GCM',false,['decrypt']);
+    var p=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));
+    var html=new TextDecoder().decode(p);
+    document.open();document.write(html);document.close();
+  }catch(e){say('이 링크로는 화면을 열 수 없어요. 받은 링크를 끝까지 복사했는지 확인해 주세요.')}
+})();
+addEventListener('hashchange',function(){location.reload()});
+</script>
+</body>
+</html>
